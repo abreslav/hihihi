@@ -39,12 +39,19 @@
         },
         "version": "0.2.0"
     },
-    "phases_state": {},
+    "phases_state": {
+        "spec_file": "spec/main.cs.md",
+        "spec": "spec.processed.md"
+    },
     "phase_manager": {
         "history": [
             {
                 "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"Init\",\"additional_id\":null}",
                 "timestamp": "2025-09-29T15:13:06.875949+00:00"
+            },
+            {
+                "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"ProcessSpec\",\"additional_id\":null}",
+                "timestamp": "2025-09-29T15:13:06.888326+00:00"
             }
         ]
     }
