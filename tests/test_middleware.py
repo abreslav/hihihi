@@ -174,19 +174,21 @@ class TestRequestResponseLoggingMiddleware(TestCase):
 
     @pytest.mark.timeout(30)
     @patch('django_app.middleware.logger')
-    def test_process_response_handles_exceptions(self, mock_logger):
+    @patch('django_app.middleware.time.time')
+    def test_process_response_handles_exceptions(self, mock_time, mock_logger):
         """
         Unit test for RequestResponseLoggingMiddleware.process_response - handles exceptions gracefully
         Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
         """
+        # Make time.time() raise an exception to trigger the exception handling
+        mock_time.side_effect = Exception("Test exception")
+
         # Create request with start time
         request = self.factory.get('/test-path')
-        request._start_time = time.time()
+        request._start_time = 12345.0  # Fixed time
 
-        # Create response that will cause an exception when trying to access content
-        response = Mock()
-        response.status_code = 500  # Make it an error response to trigger body access
-        response.content = Mock(side_effect=Exception("Test exception"))
+        # Create response
+        response = HttpResponse(b'content', status=200)
 
         # Process response (should not raise exception)
         result = self.middleware.process_response(request, response)
@@ -202,5 +204,5 @@ class TestRequestResponseLoggingMiddleware(TestCase):
 
         # Verify error log structure
         self.assertEqual(logged_error['event'], 'middleware_error')
-        self.assertIn('Test exception', logged_error['error'])
+        self.assertEqual(logged_error['error'], 'Test exception')
         self.assertEqual(logged_error['message'], 'Error in RequestResponseLoggingMiddleware')
