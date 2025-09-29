@@ -132,3 +132,30 @@ The following tests failed: tests/test_middleware.py::TestRequestResponseLogging
 E   AssertionError: '<test_middleware.TestRequestResponseLoggin[93 chars]6a0>' != '<unable to decode response body>'
 E   - <test_middleware.TestRequestResponseLoggingMiddleware.test_process_response_decode_exception.<locals>.MockContent object at 0x7a1b743096a0>
 E   + <unable to decode response body>
+
+
+
+========== Iteration 8 ===========
+Failure reason: 12 tests passed, 1 tests failed. Fix errors and call this tool again.
+Modified files: ['tests/test_middleware.py', 'tests/test_views.py']
+Total tests 13 (+0)
+Passed tests 12 (+0)
+Failed tests 1 (+0)
+How LLM explained/fixed it: Created a mock response with a ProblematicContent class that has a decode method that raises an exception to properly test the exception handling path.
+===================================
+
+Failure details:
+The following tests failed: tests/test_middleware.py::TestRequestResponseLoggingMiddleware::test_process_response_decode_exception with the same message Failure during test run: ../.local/share/uv/python/cpython-3.13.7-linux-x86_64-gnu/lib/python3.13/unittest/mock.py:1611: in __enter__
+    setattr(self.target, self.attribute, new_attr)
+E   TypeError: cannot set 'decode' attribute of immutable type 'bytes'
+
+During handling of the above exception, another exception occurred:
+tests/test_middleware.py:231: in test_process_response_decode_exception
+    with patch.object(bytes, 'decode', mock_decode):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.13.7-linux-x86_64-gnu/lib/python3.13/unittest/mock.py:1624: in __enter__
+    if not self.__exit__(*sys.exc_info()):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.13.7-linux-x86_64-gnu/lib/python3.13/unittest/mock.py:1633: in __exit__
+    setattr(self.target, self.attribute, self.temp_original)
+E   TypeError: cannot set 'decode' attribute of immutable type 'bytes'

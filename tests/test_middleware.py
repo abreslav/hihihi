@@ -218,19 +218,21 @@ class TestRequestResponseLoggingMiddleware(TestCase):
         request = self.factory.get('/error-path')
         request._start_time = time.time() - 0.1
 
-        # Create error response with problematic content that triggers decode exception
-        response = HttpResponse(status=500)
+        # Create a response object with content that behaves like bytes but raises on decode
+        class ProblematicContent:
+            def decode(self, encoding='utf-8', errors='ignore'):
+                raise Exception("Decode failed")
 
-        # Patch the decode method to raise an exception
-        original_decode = bytes.decode
-        def mock_decode(self, encoding='utf-8', errors='strict'):
-            if encoding == 'utf-8' and errors == 'ignore':
-                raise ValueError("Mock decode exception")
-            return original_decode(self, encoding, errors)
+            def __len__(self):
+                return 5
 
-        with patch.object(bytes, 'decode', mock_decode):
-            # Process response
-            result = self.middleware.process_response(request, response)
+        response = Mock()
+        response.status_code = 500
+        response.content = ProblematicContent()
+        response.items.return_value = [('Content-Type', 'text/plain')]
+
+        # Process response
+        result = self.middleware.process_response(request, response)
 
         # Assert the response is returned unchanged
         self.assertEqual(result, response)
