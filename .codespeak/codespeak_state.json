@@ -57,7 +57,8 @@
         "external_apis": "external_apis.json",
         "commit_message": "Implement HelloWorld Django app with Tailwind CSS",
         "methods_to_test_raw": "methods_to_test_raw.json",
-        "methods_to_test": "methods_to_test.json"
+        "methods_to_test": "methods_to_test.json",
+        "test_reports": "test_reports.txt"
     },
     "phase_manager": {
         "history": [
@@ -100,6 +101,10 @@
             {
                 "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"AnalyzeAndPlanTests\",\"additional_id\":null}",
                 "timestamp": "2025-09-29T15:17:34.543546+00:00"
+            },
+            {
+                "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"GenerateAndRunTests\",\"additional_id\":null}",
+                "timestamp": "2025-09-29T15:28:11.803063+00:00"
             }
         ]
     }
