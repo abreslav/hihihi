@@ -1,0 +1,210 @@
+import pytest
+import time
+import json
+from unittest.mock import Mock, patch, MagicMock
+from django.test import TestCase, RequestFactory
+from django.http import HttpResponse
+
+from django_app.middleware import RequestResponseLoggingMiddleware
+
+
+class TestRequestResponseLoggingMiddleware(TestCase):
+    """Unit tests for RequestResponseLoggingMiddleware."""
+
+    def setUp(self):
+        """Set up test fixtures."""
+        self.middleware = RequestResponseLoggingMiddleware(Mock())
+        self.factory = RequestFactory()
+
+    @pytest.mark.timeout(30)
+    def test_process_request_sets_start_time(self):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_request
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_request
+        """
+        # Create a mock request
+        request = self.factory.get('/')
+
+        # Process the request
+        result = self.middleware.process_request(request)
+
+        # Assert that start time was set
+        self.assertTrue(hasattr(request, '_start_time'))
+        self.assertIsInstance(request._start_time, float)
+        self.assertIsNone(result)  # process_request should return None
+
+    @pytest.mark.timeout(30)
+    def test_process_request_start_time_is_current_time(self):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_request - verify start time is approximately current
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_request
+        """
+        # Record time before processing
+        before_time = time.time()
+
+        # Create a mock request
+        request = self.factory.get('/')
+
+        # Process the request
+        self.middleware.process_request(request)
+
+        # Record time after processing
+        after_time = time.time()
+
+        # Assert start time is between before and after times
+        self.assertGreaterEqual(request._start_time, before_time)
+        self.assertLessEqual(request._start_time, after_time)
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_basic_logging(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - basic logging functionality
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request with start time
+        request = self.factory.get('/test-path?param=value')
+        request._start_time = time.time() - 0.5  # 500ms ago
+        request.body = b'test body content'
+
+        # Create response
+        response = HttpResponse(b'test response content', status=200)
+        response['Content-Type'] = 'text/html'
+
+        # Process response
+        result = self.middleware.process_response(request, response)
+
+        # Assert the response is returned unchanged
+        self.assertEqual(result, response)
+
+        # Assert logger.info was called
+        mock_logger.info.assert_called_once()
+
+        # Parse the logged JSON
+        logged_data = json.loads(mock_logger.info.call_args[0][0])
+
+        # Verify log structure
+        self.assertEqual(logged_data['event'], 'http_request_response')
+        self.assertEqual(logged_data['request']['method'], 'GET')
+        self.assertEqual(logged_data['request']['url'], '/test-path?param=value')
+        self.assertEqual(logged_data['request']['body_size'], len(b'test body content'))
+        self.assertEqual(logged_data['response']['status'], 200)
+        self.assertEqual(logged_data['response']['body_size'], len(b'test response content'))
+        self.assertIn('processing_duration_seconds', logged_data['response'])
+        self.assertIsInstance(logged_data['response']['processing_duration_seconds'], float)
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_error_response_logs_body(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - error responses include body
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request with start time
+        request = self.factory.post('/error-path')
+        request._start_time = time.time() - 0.1  # 100ms ago
+        request.body = b''
+
+        # Create error response
+        error_content = b'{"error": "Not found"}'
+        response = HttpResponse(error_content, status=404)
+
+        # Process response
+        result = self.middleware.process_response(request, response)
+
+        # Assert the response is returned unchanged
+        self.assertEqual(result, response)
+
+        # Parse the logged JSON
+        logged_data = json.loads(mock_logger.info.call_args[0][0])
+
+        # Verify error response body is included
+        self.assertEqual(logged_data['response']['status'], 404)
+        self.assertIn('body', logged_data['response'])
+        self.assertEqual(logged_data['response']['body'], '{"error": "Not found"}')
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_success_response_no_body(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - success responses don't include body
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request with start time
+        request = self.factory.get('/success-path')
+        request._start_time = time.time() - 0.2  # 200ms ago
+        request.body = b''
+
+        # Create success response
+        response = HttpResponse(b'Success content', status=200)
+
+        # Process response
+        result = self.middleware.process_response(request, response)
+
+        # Parse the logged JSON
+        logged_data = json.loads(mock_logger.info.call_args[0][0])
+
+        # Verify success response body is not included
+        self.assertEqual(logged_data['response']['status'], 200)
+        self.assertNotIn('body', logged_data['response'])
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_missing_start_time(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - handles missing start time gracefully
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request without start time
+        request = self.factory.get('/test-path')
+        request.body = b''
+
+        # Create response
+        response = HttpResponse(b'content', status=200)
+
+        # Process response
+        result = self.middleware.process_response(request, response)
+
+        # Assert the response is returned unchanged
+        self.assertEqual(result, response)
+
+        # Parse the logged JSON
+        logged_data = json.loads(mock_logger.info.call_args[0][0])
+
+        # Verify duration is still calculated (should be very close to 0)
+        self.assertIn('processing_duration_seconds', logged_data['response'])
+        self.assertGreaterEqual(logged_data['response']['processing_duration_seconds'], 0)
+        self.assertLess(logged_data['response']['processing_duration_seconds'], 1)  # Should be very small
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_handles_exceptions(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - handles exceptions gracefully
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request that will cause an exception
+        request = Mock()
+        request._start_time = time.time()
+        # Make request.method raise an exception
+        request.method = Mock(side_effect=Exception("Test exception"))
+
+        # Create response
+        response = HttpResponse(b'content', status=200)
+
+        # Process response (should not raise exception)
+        result = self.middleware.process_response(request, response)
+
+        # Assert the response is returned unchanged
+        self.assertEqual(result, response)
+
+        # Verify error was logged
+        mock_logger.error.assert_called_once()
+
+        # Parse the error log JSON
+        logged_error = json.loads(mock_logger.error.call_args[0][0])
+
+        # Verify error log structure
+        self.assertEqual(logged_error['event'], 'middleware_error')
+        self.assertEqual(logged_error['error'], 'Test exception')
+        self.assertEqual(logged_error['message'], 'Error in RequestResponseLoggingMiddleware')
