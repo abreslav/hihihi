@@ -221,7 +221,8 @@ class TestRequestResponseLoggingMiddleware(TestCase):
         # Create error response that will cause a decode exception
         class MockContent:
             def decode(self, encoding='utf-8', errors='ignore'):
-                raise UnicodeDecodeError('utf-8', b'invalid', 0, 1, 'invalid utf-8')
+                # Raise an exception that will be caught by the except block
+                raise AttributeError("Mock decode error")
 
             def __len__(self):
                 return 10

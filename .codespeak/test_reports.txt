@@ -96,3 +96,21 @@ The following tests failed: tests/test_middleware.py::TestRequestResponseLogging
     logged_data = json.loads(mock_logger.info.call_args[0][0])
                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: 'NoneType' object is not subscriptable
+
+
+
+========== Iteration 6 ===========
+Failure reason: 12 tests passed, 1 tests failed. Fix errors and call this tool again.
+Modified files: ['tests/test_middleware.py', 'tests/test_views.py']
+Total tests 13 (+0)
+Passed tests 12 (+0)
+Failed tests 1 (+0)
+How LLM explained/fixed it: Changed mock to raise AttributeError instead of UnicodeDecodeError to properly trigger the exception handling in the decode block.
+===================================
+
+Failure details:
+The following tests failed: tests/test_middleware.py::TestRequestResponseLoggingMiddleware::test_process_response_decode_exception with the same message Failure during test run: tests/test_middleware.py:243: in test_process_response_decode_exception
+    self.assertEqual(logged_data['response']['body'], '<unable to decode response body>')
+E   AssertionError: '<test_middleware.TestRequestResponseLoggin[93 chars]c20>' != '<unable to decode response body>'
+E   - <test_middleware.TestRequestResponseLoggingMiddleware.test_process_response_decode_exception.<locals>.MockContent object at 0x760758b48c20>
+E   + <unable to decode response body>
