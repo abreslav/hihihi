@@ -218,26 +218,22 @@ class TestRequestResponseLoggingMiddleware(TestCase):
         request = self.factory.get('/error-path')
         request._start_time = time.time() - 0.1
 
-        # Create error response with content that will cause decode error
-        # Using invalid UTF-8 bytes that will cause a decode error
+        # Create error response that will cause a decode exception
+        class MockContent:
+            def decode(self, encoding='utf-8', errors='ignore'):
+                raise UnicodeDecodeError('utf-8', b'invalid', 0, 1, 'invalid utf-8')
+
+            def __len__(self):
+                return 10
+
         response = HttpResponse(status=500)
-        # Create a mock response object with problematic content
-        mock_response = Mock()
-        mock_response.status_code = 500
-        mock_response.content = Mock()
-        mock_response.content.decode.side_effect = Exception("Decode error")
-        mock_response.items.return_value = []
+        response.content = MockContent()
 
-        # Mock hasattr to return True for 'content' and 'items'
-        def mock_hasattr(obj, attr):
-            return attr in ['content', 'items']
-
-        with patch('builtins.hasattr', side_effect=mock_hasattr):
-            # Process response
-            result = self.middleware.process_response(request, mock_response)
+        # Process response
+        result = self.middleware.process_response(request, response)
 
         # Assert the response is returned unchanged
-        self.assertEqual(result, mock_response)
+        self.assertEqual(result, response)
 
         # Parse the logged JSON
         logged_data = json.loads(mock_logger.info.call_args[0][0])

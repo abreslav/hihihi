@@ -79,3 +79,20 @@ The following tests failed: tests/test_middleware.py::TestRequestResponseLogging
     response.content.decode = Mock(side_effect=UnicodeDecodeError('utf-8', b'', 0, 1, 'invalid'))
     ^^^^^^^^^^^^^^^^^^^^^^^
 E   AttributeError: 'bytes' object attribute 'decode' is read-only
+
+
+
+========== Iteration 5 ===========
+Failure reason: 12 tests passed, 1 tests failed. Fix errors and call this tool again.
+Modified files: ['tests/test_middleware.py', 'tests/test_views.py']
+Total tests 13 (+0)
+Passed tests 12 (+0)
+Failed tests 1 (+0)
+How LLM explained/fixed it: Created a proper mock content class that triggers decode exception while keeping the rest of the middleware functioning to cover lines 41-42.
+===================================
+
+Failure details:
+The following tests failed: tests/test_middleware.py::TestRequestResponseLoggingMiddleware::test_process_response_decode_exception with the same message Failure during test run: tests/test_middleware.py:243: in test_process_response_decode_exception
+    logged_data = json.loads(mock_logger.info.call_args[0][0])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable
