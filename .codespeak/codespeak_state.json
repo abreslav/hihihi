@@ -77,6 +77,10 @@
             {
                 "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"CheckExternalApisConfigurationFile\",\"additional_id\":null}",
                 "timestamp": "2025-09-29T15:13:29.604165+00:00"
+            },
+            {
+                "checkpoint": "{\"run\":{\"id\":\"1bf92e71-97dd-46eb-8ae2-f96e6efb4130\",\"kind\":\"build\"},\"phase_id\":\"GenerateExternalApisConfigValidation\",\"additional_id\":null}",
+                "timestamp": "2025-09-29T15:13:29.618884+00:00"
             }
         ]
     }
