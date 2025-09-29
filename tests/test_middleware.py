@@ -206,3 +206,32 @@ class TestRequestResponseLoggingMiddleware(TestCase):
         self.assertEqual(logged_error['event'], 'middleware_error')
         self.assertEqual(logged_error['error'], 'Test exception')
         self.assertEqual(logged_error['message'], 'Error in RequestResponseLoggingMiddleware')
+
+    @pytest.mark.timeout(30)
+    @patch('django_app.middleware.logger')
+    def test_process_response_decode_exception(self, mock_logger):
+        """
+        Unit test for RequestResponseLoggingMiddleware.process_response - handles decode exceptions
+        Original method FQN: django_app.middleware.RequestResponseLoggingMiddleware.process_response
+        """
+        # Create request with start time
+        request = self.factory.get('/error-path')
+        request._start_time = time.time() - 0.1
+
+        # Create error response with content that will cause decode error
+        response = HttpResponse(status=500)
+        response.content = Mock()
+        response.content.decode = Mock(side_effect=UnicodeDecodeError('utf-8', b'', 0, 1, 'invalid'))
+
+        # Process response
+        result = self.middleware.process_response(request, response)
+
+        # Assert the response is returned unchanged
+        self.assertEqual(result, response)
+
+        # Parse the logged JSON
+        logged_data = json.loads(mock_logger.info.call_args[0][0])
+
+        # Verify that decode exception was handled and fallback message used
+        self.assertEqual(logged_data['response']['status'], 500)
+        self.assertEqual(logged_data['response']['body'], '<unable to decode response body>')
